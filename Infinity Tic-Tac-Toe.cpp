@@ -4,7 +4,7 @@
 
 using namespace std;
 
-InfinityXOBoard::InfinityXOBoard() : bgf::Board<char>(3, 3)
+InfinityXOBoard::InfinityXOBoard() : bgf::Board<char>(3, 3, ' ')
 {}
 bool InfinityXOBoard::is_win_for_symbol(char symbol)const
 {
@@ -111,7 +111,7 @@ optional<bgf::Move<char>>InfinityXOConsoleUI::get_human_move(const bgf::Player<c
 
     while(x < 0 || x > 2 || y < 0 || y > 2)
     {
-        
+
         cout << "Invalid input. please enter two numbers between 0 and 2: ";
     }
     return bgf::Move<char>(x,y,player.get_symbol());
