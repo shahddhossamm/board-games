@@ -1,4 +1,7 @@
 #include"Infinity Tic-Tic-Toe.h"
+#include<array>
+#include<optional>
+
 using namespace std;
 
 InfinityXOBoard::InfinityXOBoard() : bgf::Board<char>(3, 3)
@@ -78,3 +81,27 @@ vector <bgf::Move<char>> InfinityXOBoard::get_valid_moves(char symbol)const
     }
     return validMoves;
 }
+InfinityXOConsoleUI::InfinityXOConsoleUI():bgf::ConsoleUI<char>(3){}
+array<shared_ptr<bgf::Player<char>>,2> InfinityXOConsoleUI::setup_players()
+{
+    auto create_player = [this](const string&  label, char symbol) -> shared_ptr<bgf::Player<char>>
+    {
+        string name = prompt_player_name(label);
+        bgf::PlayerType type = prompt_player_type(label);
+
+        switch (type)
+        {
+            case bgf::PlayerType::RANDOM:
+                return make_shared<bgf::RandomPlayer<char>>(name, symbol);
+            case bgf::PlayerType::HUMAN:
+            default:
+                return make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+
+        }
+    };
+    return {
+        create_player("Player X", 'X'),
+        create_player ("Player O", 'O')
+    };
+}
+
