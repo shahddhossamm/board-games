@@ -104,4 +104,16 @@ array<shared_ptr<bgf::Player<char>>,2> InfinityXOConsoleUI::setup_players()
         create_player ("Player O", 'O')
     };
 }
+optional<bgf::Move<char>>InfinityXOConsoleUI::get_human_move(const bgf::Player<char>& player)
+{
+    int x,y;
+    cout <<player.get_name()<<"("<<player.get_symbol()<<"), enter x and y (0 to 2): ";
+
+    while(x < 0 || x > 2 || y < 0 || y > 2)
+    {
+        
+        cout << "Invalid input. please enter two numbers between 0 and 2: ";
+    }
+    return bgf::Move<char>(x,y,player.get_symbol());
+}
 
