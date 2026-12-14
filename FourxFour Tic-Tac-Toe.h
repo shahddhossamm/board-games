@@ -1,4 +1,9 @@
 #include"BoardGame_Framework.h"
+#include <optional>
+#include <array>
+#include <string>
+
+
 
 using namespace std;
 

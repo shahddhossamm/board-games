@@ -91,6 +91,17 @@ bool FourxFourXO::is_win(const bgf::Player<char>& player) const
 
     if (board[1][0] == symbol && board[2][1] == symbol && board[3][2] == symbol)
         return true;
+    if (board[0][3] == symbol && board[1][2] == symbol && board[2][1] == symbol)
+        return true;
+
+    if (board[1][2] == symbol && board[2][1] == symbol && board[3][0] == symbol)
+        return true;
+
+    if (board[0][2] == symbol && board[1][1] == symbol && board[2][0] == symbol)
+        return true;
+
+    if (board[1][3] == symbol && board[2][2] == symbol && board[3][1] == symbol)
+        return true;
     return false;
 }
 
@@ -245,10 +256,7 @@ int FourxFourAIPlayer::evaluate(const bgf::Board<char>& b) const
     return score;
 }
 
-int FourxFourAIPlayer::minimax(
-    bgf::Board<char>& sim_board,
-    int depth,
-    bool is_maximizing) const
+int FourxFourAIPlayer::minimax(bgf::Board<char>& sim_board, int depth,bool is_maximizing) const
 {
     bgf::Player<char> self(
         name, symbol, bgf::PlayerType::AI);
@@ -291,9 +299,9 @@ int FourxFourAIPlayer::minimax(
         sim_board.undo_move(move);
 
         if (is_maximizing)
-            best_score = std::max(best_score, score);
+            best_score = max(best_score, score);
         else
-            best_score = std::min(best_score, score);
+            best_score = min(best_score, score);
     }
 
     return best_score;
@@ -366,7 +374,7 @@ FourxFourUI::setup_players()
             return make_shared<bgf::RandomPlayer<char>>(name, symbol);
 
         case bgf::PlayerType::AI:
-            return make_shared<FourByFourAIPlayer>(name, symbol);
+            return make_shared<FourxFourAIPlayer>(name, symbol);
 
         case bgf::PlayerType::HUMAN:
         default:
