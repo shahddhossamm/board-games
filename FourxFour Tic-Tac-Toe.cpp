@@ -88,3 +88,63 @@ bool FourxFourXO::is_win(const bgf::Player<char>& player) const
 
     if (board[1][0] == symbol && board[2][1] == symbol && board[3][2] == symbol)
         return true;
+    return false;
+}
+
+bool FourxFourXO::is_draw(const bgf::Player<char>& player) const
+{
+    return false;
+}
+
+vector<bgf::Move<char>>
+FourxFourXO::get_valid_moves(char symbol) const
+{
+    std::vector<bgf::Move<char>> valid_moves;
+
+    for (int i = 0; i < 4; i++)
+    {
+        for (int j = 0; j < 4; j++)
+        {
+            if (board[i][j] == symbol)
+            {
+                // check Up
+                if (in_bounds(i - 1, j) &&
+                    board[i - 1][j] == ' ')
+                {
+                    valid_moves.push_back(
+                        bgf::Move<char>(i - 1, j, symbol, i, j)
+                    );
+                }
+
+                // check Down
+                if (in_bounds(i + 1, j) &&
+                    board[i + 1][j] == ' ')
+                {
+                    valid_moves.push_back(
+                        bgf::Move<char>(i + 1, j, symbol, i, j)
+                    );
+                }
+
+                //check  Left
+                if (in_bounds(i, j - 1) &&
+                    board[i][j - 1] == ' ')
+                {
+                    valid_moves.push_back(
+                        bgf::Move<char>(i, j - 1, symbol, i, j)
+                    );
+                }
+
+                //check Right
+                if (in_bounds(i, j + 1) &&
+                    board[i][j + 1] == ' ')
+                {
+                    valid_moves.push_back(
+                        bgf::Move<char>(i, j + 1, symbol, i, j)
+                    );
+                }
+            }
+        }
+    }
+
+    return valid_moves;
+}
