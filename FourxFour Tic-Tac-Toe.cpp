@@ -51,3 +51,40 @@ bool FourxFourXO::update_board(const bgf::Move<char>& move)
 
     return true;
 }
+bool FourxFourXO::is_win(const bgf::Player<char>& player) const
+{
+    char symbol = player.get_symbol();
+        
+    for (int i = 0; i < 4; i++)
+    {
+        for (int j = 0; j < 2; j++)
+        {
+            if (board[i][j] == symbol && board[i][j + 1] == symbol && board[i][j + 2] == symbol)
+            {
+                return true;
+            }
+        }
+    }
+    for (int j = 0; j < 4; j++)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (board[i][j] == symbol &&
+                board[i + 1][j] == symbol &&
+                board[i + 2][j] == symbol)
+            {
+                return true;
+            }
+        }
+    }
+    if (board[0][0] == symbol && board[1][1] == symbol && board[2][2] == symbol)
+        return true;
+
+    if (board[1][1] == symbol && board[2][2] == symbol && board[3][3] == symbol)
+        return true;
+
+    if (board[0][1] == symbol && board[1][2] == symbol && board[2][3] == symbol)
+        return true;
+
+    if (board[1][0] == symbol && board[2][1] == symbol && board[3][2] == symbol)
+        return true;
