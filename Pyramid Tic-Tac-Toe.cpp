@@ -82,4 +82,42 @@ vector<bgf::Move<char>> PyramidXO::get_valid_moves(char symbol) const
     return valid_moves;
 }
 
+PyramidUI::PyramidUI():bgf::ConsoleUI<char>(3)
+{}
 
+array<shared_ptr<bgf::Player<char>>, 2> PyramidUI::setup_players()
+{
+    auto create_player = [this](const string& label, char symbol)
+    {
+        string name = prompt_player_name(label);
+        auto type = prompt_player_type(label);
+
+        switch (type)
+        {
+        case bgf::PlayerType::RANDOM:
+            return make_shared<bgf::RandomPlayer<char>>(name, symbol);
+
+        default:
+            return make_shared<bgf::Player<char>>(name, symbol, bgf::PlayerType::HUMAN);
+        }
+    };
+    return {
+        create_player("Player X", 'X'),
+        create_player("Player O", 'O')
+    };
+}
+
+optional<bgf::Move<char>> PyramidUI::get_human_move(const bgf::Player<char>& player)
+{
+    int x, y;
+    cout << "\n" << player.get_name() << " (" << player.get_symbol() << "), enter x and y: ";
+
+    while (!(cin >> x >> y) || !((x == 0 && y == 2) || (x == 1 && y >= 1 && y <= 3) || (x == 2 && y >= 0 && y <= 4)))
+    {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        cout << "Invalid input. Enter valid pyramid coordinates: ";
+    }
+    return bgf::Move<char>(x, y, player.get_symbol());
+}
