@@ -1,3 +1,5 @@
+#pragma once
+
 #include "BoardGame_Framework.h"
 #include <optional>
 using namespace std;

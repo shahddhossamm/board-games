@@ -90,7 +90,7 @@ PyramidUI::PyramidUI():bgf::ConsoleUI<char>(3)
 
 array<shared_ptr<bgf::Player<char>>, 2> PyramidUI::setup_players()
 {
-    auto create_player = [this](const string& label, char symbol)
+    auto create_player = [this](const string& label, char symbol)-> shared_ptr<bgf::Player<char>>
     {
         string name = prompt_player_name(label);
         auto type = prompt_player_type(label);
