@@ -44,7 +44,7 @@ bool FourxFourXO::update_board(const bgf::Move<char>& move)
     if (board[to_x][to_y] != ' ')
         return false;
 
-    if (!((from_x == to_x && abs(from_y - to_y) == 1) || (from_y == to_y ) && abs(from_x - to_x) == 1)))
+    if (!((from_x == to_x && abs(from_y - to_y) == 1) || (from_y == to_y ) && abs(from_x - to_x) == 1))
         return false;
 
     board[from_x][from_y] = ' ';
