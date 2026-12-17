@@ -1,5 +1,10 @@
 #pragma once
 #include "BoardGame_Framework.h"
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 class MisereBoard : public bgf::Board<char> {
 private:
@@ -25,4 +30,11 @@ public:
 
 private:
     int minimax(const bgf::Board<char>& board, char currentSymbol, int depth) const;
+};
+class MisereConsoleUI : public bgf::ConsoleUI<char> {
+public:
+    MisereConsoleUI();
+
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
+    std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 };

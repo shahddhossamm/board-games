@@ -1,5 +1,10 @@
 #pragma once
 #include "BoardGame_Framework.h"
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 class DiamondBoard : public bgf::Board<char> {
 
 private :
@@ -13,4 +18,19 @@ public :
    bool undo_move(const bgf :: Move<char> & move) override ;
    std::unique_ptr<bgf::Board<char>> clone() const override ;
    std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override ;
+};
+class DiamondSmartPlayer : public bgf::Player<char> {
+public:
+    DiamondSmartPlayer(std::string name, char symbol);
+    std::optional<bgf::Move<char>> choose_move() override;
+
+private:
+    int minimax(const bgf::Board<char>& board, char currentSymbol, int depth, int alpha, int beta) const;
+};
+class DiamondConsoleUI : public bgf::ConsoleUI<char> {
+public:
+    DiamondConsoleUI();
+
+    std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
+    std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 };
