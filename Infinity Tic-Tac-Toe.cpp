@@ -53,7 +53,7 @@ bool InfinityXOBoard::update_board(const bgf::Move<char>& move)
         bgf::Move<char> oldestMove = moveHistory.front() ;
         int oldX = oldestMove.get_x();
         int oldY = oldestMove.get_y();
-        board[oldX][oldY] == BLANK;
+        board[oldX][oldY] = BLANK;
         moveHistory.erase(moveHistory.begin());
     }
     return true ;
@@ -107,6 +107,7 @@ array<shared_ptr<bgf::Player<char>>,2> InfinityXOConsoleUI::setup_players()
 optional<bgf::Move<char>>InfinityXOConsoleUI::get_human_move(const bgf::Player<char>& player)
 {
     int x,y;
+    cin >>x>>y;
     cout <<player.get_name()<<"("<<player.get_symbol()<<"), enter x and y (0 to 2): ";
 
     while(x < 0 || x > 2 || y < 0 || y > 2)
