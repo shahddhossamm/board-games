@@ -39,6 +39,7 @@
 #define ID_AI                  201
 #define ID_HUMANS              202
 #define ID_BACK                203
+#define ID_PLAY                205
 #define ID_COMPUTERS           204
 
 #define ID_CELL_START          300
@@ -66,6 +67,8 @@ HWND g_cells[6][7] = {};
 HWND g_numButtons[9] = {};
 
 HWND g_statusText = nullptr;
+HWND g_playButton = nullptr;
+bool g_splash = true;
 
 HFONT g_titleFont = nullptr;
 HFONT g_cellFont = nullptr;
@@ -73,10 +76,10 @@ HFONT g_smallFont = nullptr;
 
 HBRUSH g_backgroundBrush = nullptr;
 
-constexpr COLORREF BG_COLOR = RGB(40, 18, 30);
-constexpr COLORREF BUTTON_COLOR = RGB(128, 30, 60);
+constexpr COLORREF BG_COLOR = RGB(20, 19, 46);
+constexpr COLORREF BUTTON_COLOR = RGB(89, 54, 150);
 constexpr COLORREF EXIT_COLOR = RGB(90, 20, 35);
-constexpr COLORREF CELL_COLOR = RGB(75, 30, 50);
+constexpr COLORREF CELL_COLOR = RGB(49, 42, 89);
 constexpr COLORREF TEXT_COLOR = RGB(250, 242, 244);
 
 std::unique_ptr<bgf::GameEngine<char>> g_charGame;
@@ -91,6 +94,28 @@ bool g_gameOverMessageShown = false;
 
 const int WINDOW_WIDTH = 740;
 const int WINDOW_HEIGHT = 760;
+
+// Logical 740x760 game layout, centered in the client area.
+struct ControlLayout { HWND hwnd; RECT rect; };
+std::vector<ControlLayout> g_layout;
+double g_uiScale = 1.0;
+int g_uiX = 0, g_uiY = 0;
+void PlaceControl(HWND h, const RECT& r) {
+    MoveWindow(h, g_uiX + int(r.left*g_uiScale), g_uiY + int(r.top*g_uiScale),
+        int((r.right-r.left)*g_uiScale), int((r.bottom-r.top)*g_uiScale), TRUE);
+}
+void LayoutControls(HWND hwnd) {
+    RECT c; GetClientRect(hwnd, &c);
+    g_uiScale = std::min(1.0, std::min(double(c.right)/WINDOW_WIDTH, double(c.bottom)/WINDOW_HEIGHT));
+    g_uiX = (c.right - int(WINDOW_WIDTH*g_uiScale))/2;
+    g_uiY = (c.bottom - int(WINDOW_HEIGHT*g_uiScale))/2;
+    for (const auto& item : g_layout) PlaceControl(item.hwnd, item.rect);
+}
+void MoveGameControl(HWND h, int x, int y, int w, int height, BOOL) {
+    RECT r{x,y,x+w,y+height};
+    for (auto& item : g_layout) if (item.hwnd == h) { item.rect = r; break; }
+    PlaceControl(h, r);
+}
 
 
 // ==================== Memory Random Player ====================
@@ -282,7 +307,7 @@ std::string GetGameName()
     case GameChoice::WORD:          return "Word Tic-Tac-Toe";
     case GameChoice::FIVE_BY_FIVE:  return "Five By Five Tic-Tac-Toe";
     case GameChoice::DIAMOND:       return "Diamond Game";
-    case GameChoice::MISERE:       return "Misere Tic-Tac-Toe";
+    case GameChoice::MISERE:        return "Misere Tic-Tac-Toe";
     case GameChoice::SUS:           return "SUS";
     case GameChoice::FOUR_IN_A_ROW: return "Four in a Row";
     case GameChoice::PYRAMID:       return "Pyramid Tic-Tac-Toe";
@@ -293,10 +318,121 @@ std::string GetGameName()
 }
 
 
+
+// ==================== Arcade splash artwork (GDI) ====================
+void PixelRect(HDC dc, int x, int y, int w, int h, COLORREF color)
+{
+    RECT r = {x, y, x + w, y + h};
+    HBRUSH b = CreateSolidBrush(color);
+    FillRect(dc, &r, b);
+    DeleteObject(b);
+}
+
+void DrawGirl(HDC dc, int x, int y, int kind)
+{
+    // Original pixel characters. Each pixel block is 6 screen pixels.
+    const int p = 6;
+    COLORREF ink = RGB(26, 24, 46);
+    COLORREF skin = RGB(229, 169, 130);
+    COLORREF outfit[] = {RGB(242, 112, 146), RGB(77, 202, 190),
+                         RGB(135, 102, 219), RGB(236, 174, 78)};
+    COLORREF head[] = {RGB(76, 44, 53), RGB(63, 155, 158),
+                       RGB(105, 79, 171), RGB(74, 66, 121)};
+    auto block = [&](int a, int b, int w, int h, COLORREF c) {
+        PixelRect(dc, x + a*p, y + b*p, w*p, h*p, c);
+    };
+    // Shadow, shoes and body.
+    block(1, 24, 13, 1, RGB(41, 35, 69));
+    block(4, 20, 3, 4, ink); block(9, 20, 3, 4, ink);
+    block(3, 23, 4, 1, outfit[kind]); block(9, 23, 4, 1, outfit[kind]);
+    block(3, 12, 10, 9, outfit[kind]);
+    block(2, 14, 2, 6, outfit[kind]); block(12, 14, 2, 6, outfit[kind]);
+    block(2, 19, 2, 2, skin); block(12, 19, 2, 2, skin);
+    block(5, 13, 6, 1, RGB(255, 218, 145));
+    // Hair / hijab / niqab silhouettes.
+    block(3, 1, 10, 2, head[kind]);
+    block(2, 3, 12, 9, head[kind]);
+    block(3, 11, 10, 2, head[kind]);
+    if (kind == 0) {
+        block(4, 4, 8, 7, skin);
+        block(3, 3, 8, 2, head[kind]); block(9, 4, 3, 2, head[kind]);
+        block(2, 9, 2, 5, head[kind]); block(12, 8, 2, 6, head[kind]);
+    } else if (kind == 1) {
+        block(4, 4, 8, 6, skin);
+        block(3, 10, 10, 3, head[kind]);
+        block(5, 12, 6, 2, head[kind]);
+    } else {
+        block(4, 5, 8, 3, skin);
+        block(3, 8, 10, 5, ink);
+        block(4, 11, 8, 3, head[kind]);
+    }
+    block(5, 6, 2, 2, ink); block(9, 6, 2, 2, ink);
+    if (kind < 2) block(7, 9, 2, 1, RGB(170, 79, 89));
+    // Each character has a different game token.
+    block(5, 15, 6, 4, ink);
+    block(6, 16, 4, 2, RGB(255, 218, 145));
+}
+
+HBITMAP g_splashBitmap = nullptr;
+int g_splashW = 0, g_splashH = 0;
+
+void LoadSplash()
+{
+    // Load splash.bmp from the folder containing the executable.
+    char path[MAX_PATH] = {};
+    GetModuleFileNameA(nullptr, path, MAX_PATH);
+    std::string file(path);
+    size_t slash = file.find_last_of("\\/");
+    file = (slash == std::string::npos ? std::string() : file.substr(0, slash + 1)) + "splash (3).bmp";
+    g_splashBitmap = (HBITMAP)LoadImageA(nullptr, file.c_str(), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE | LR_CREATEDIBSECTION);
+    if (g_splashBitmap) {
+        BITMAP bm = {};
+        GetObject(g_splashBitmap, sizeof(bm), &bm);
+        g_splashW = bm.bmWidth; g_splashH = bm.bmHeight;
+    }
+}
+
+RECT SplashRect(HWND hwnd)
+{
+    RECT c; GetClientRect(hwnd, &c);
+    // Fit the artwork without stretching; center it in the client area.
+    if (g_splashW <= 0 || g_splashH <= 0) return c;
+    int cw = c.right - c.left, ch = c.bottom - c.top;
+    double scale = std::min(double(cw) / g_splashW, double(ch) / g_splashH);
+    int w = int(g_splashW * scale), h = int(g_splashH * scale);
+    int x = (cw - w) / 2, y = (ch - h) / 2;
+    return RECT{x, y, x + w, y + h};
+}
+
+void DrawSplash(HWND hwnd)
+{
+    PAINTSTRUCT ps;
+    HDC dc = BeginPaint(hwnd, &ps);
+    RECT client; GetClientRect(hwnd, &client);
+    HBRUSH bg = CreateSolidBrush(RGB(250, 208, 225));
+    FillRect(dc, &client, bg); DeleteObject(bg);
+    if (g_splashBitmap) {
+        RECT r = SplashRect(hwnd);
+        HDC mem = CreateCompatibleDC(dc);
+        HGDIOBJ old = SelectObject(mem, g_splashBitmap);
+        SetStretchBltMode(dc, HALFTONE);
+        SetBrushOrgEx(dc, 0, 0, nullptr);
+        StretchBlt(dc, r.left, r.top, r.right-r.left, r.bottom-r.top, mem, 0, 0, g_splashW, g_splashH, SRCCOPY);
+        SelectObject(mem, old); DeleteDC(mem);
+    } else {
+        SetBkMode(dc, TRANSPARENT);
+        DrawTextA(dc, "Missing splash.bmp - click to continue", -1, &client, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+    EndPaint(hwnd, &ps);
+}
+
 // ==================== Menu ====================
 
 void ShowMenu()
 {
+    g_splash = false;
+    if (g_playButton) ShowWindow(g_playButton, SW_HIDE);
+    if (g_playButton) InvalidateRect(GetParent(g_playButton), nullptr, TRUE);
     g_charGame.reset();
     g_numGame.reset();
 
@@ -413,30 +549,56 @@ void UpdateCharScreen(HWND hwnd)
     }
 
     int boardWidth = cols * spacing;
-
     int startX = (WINDOW_WIDTH - boardWidth) / 2;
     int startY = (rows == 6) ? 125 : 145;
 
-    char currentSymbol = g_charGame->get_current_player().get_symbol();
+    if (IsPyramid())
+        startY = 170;
+
+    char currentSymbol =
+        g_charGame->get_current_player().get_symbol();
 
     for (int r = 0; r < 6; ++r)
     {
         for (int c = 0; c < 7; ++c)
         {
-            if (!g_cells[r][c])
+            HWND cell = g_cells[r][c];
+
+            if (!cell)
                 continue;
 
             if (r >= rows || c >= cols)
             {
-                ShowWindow(g_cells[r][c], SW_HIDE);
+                ShowWindow(cell, SW_HIDE);
                 continue;
             }
 
-            ShowWindow(g_cells[r][c], SW_SHOW);
+            // Pyramid: hide cells that are not part of the pyramid.
+            if (IsPyramid())
+            {
+                bool validPosition =
+                    (r == 0 && c == 2) ||
+                    (r == 1 && c >= 1 && c <= 3) ||
+                    (r == 2 && c >= 0 && c <= 4);
 
-            MoveWindow(
-                g_cells[r][c],
-                startX + c * spacing,
+                if (!validPosition)
+                {
+                    ShowWindow(cell, SW_HIDE);
+                    continue;
+                }
+            }
+
+            ShowWindow(cell, SW_SHOW);
+
+            int cellX = startX + c * spacing;
+
+            // Center each Pyramid row.
+            if (IsPyramid())
+                cellX += (2 - r) * (spacing / 2);
+
+            MoveGameControl(
+                cell,
+                cellX,
                 startY + r * spacing,
                 cellSize,
                 cellSize,
@@ -445,40 +607,23 @@ void UpdateCharScreen(HWND hwnd)
 
             char value = matrix[r][c];
 
-            // Do not display blocked Pyramid cells.
-            char shownValue = (value == '#' || value == ' ') ? ' ' : value;
+            char shownValue =
+                (value == '#' || value == ' ') ? ' ' : value;
 
             char label[2] = { shownValue, '\0' };
 
-            SetWindowTextA(g_cells[r][c], label);
+            SetWindowTextA(cell, label);
 
             bool enabled = !isOver && value == ' ';
 
-            if (IsPyramid())
-            {
-                bool validPosition = false;
-
-                if (r == 0 && c == 2)
-                    validPosition = true;
-
-                if (r == 1 && c >= 1 && c <= 3)
-                    validPosition = true;
-
-                if (r == 2 && c >= 0 && c <= 4)
-                    validPosition = true;
-
-                enabled = enabled && validPosition;
-            }
-
-            // Four-by-Four requires selecting a source symbol first,
-            // then selecting an empty destination.
+            // Four-by-Four: select own symbol, then destination.
             if (IsFourByFour())
             {
                 enabled = !isOver &&
                     (value == ' ' || value == currentSymbol);
             }
 
-            EnableWindow(g_cells[r][c], enabled);
+            EnableWindow(cell, enabled);
         }
     }
 
@@ -490,7 +635,8 @@ void UpdateCharScreen(HWND hwnd)
     }
     else
     {
-        status = "Turn: " + g_charGame->get_current_player().get_name();
+        status =
+            "Turn: " + g_charGame->get_current_player().get_name();
 
         if (IsWordGame())
         {
@@ -546,7 +692,7 @@ void UpdateNumericalScreen(HWND hwnd)
     {
         for (int c = 0; c < 3; ++c)
         {
-            MoveWindow(
+            MoveGameControl(
                 g_cells[r][c],
                 startX + c * 108,
                 startY + r * 108,
@@ -761,6 +907,8 @@ void StartSelectedGame(HWND hwnd, bool vsAI, bool vsComputer = false)
 
 COLORREF ButtonColor(int id)
 {
+    if (id == ID_PLAY)
+        return RGB(178, 69, 115);
     if (id == ID_EXIT)
         return EXIT_COLOR;
 
@@ -819,6 +967,31 @@ LRESULT CALLBACK WindowProc(
 {
     switch (msg)
     {
+    case WM_SIZE:
+        if (!g_layout.empty()) LayoutControls(hwnd);
+        InvalidateRect(hwnd, nullptr, TRUE);
+        break;
+    case WM_KEYDOWN:
+        if (wParam == VK_ESCAPE) { DestroyWindow(hwnd); return 0; }
+        break;
+    case WM_LBUTTONUP:
+        if (g_splash) {
+            RECT r = SplashRect(hwnd);
+            int x = (short)LOWORD(lParam), y = (short)HIWORD(lParam);
+            int w = r.right-r.left, h = r.bottom-r.top;
+            if (!g_splashBitmap || (x >= r.left + w*36/100 && x <= r.left + w*64/100 && y >= r.top + h*81/100 && y <= r.bottom)) {
+                ShowMenu();
+            }
+            return 0;
+        }
+        break;
+    case WM_PAINT:
+        if (g_splash) {
+            DrawSplash(hwnd);
+            return 0;
+        }
+        break;
+
     case WM_ERASEBKGND:
     {
         RECT area;
@@ -1118,8 +1291,25 @@ LRESULT CALLBACK WindowProc(
         g_gameControls[54] = btnBack;
         g_gameControls[55] = btnComputers;
 
+        g_playButton = CreateWindowA(
+            "BUTTON", "PLAY",
+            WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            265, 540, 210, 52, hwnd, (HMENU)(INT_PTR)ID_PLAY,
+            nullptr, nullptr
+        );
         ShowMenu();
-
+        for (HWND control : g_menuControls)
+            if (control) ShowWindow(control, SW_HIDE);
+        g_splash = true;
+        // Save original positions before applying fullscreen layout.
+        for (HWND child = GetWindow(hwnd, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) {
+            RECT r; GetWindowRect(child, &r);
+            MapWindowPoints(nullptr, hwnd, reinterpret_cast<POINT*>(&r), 2);
+            g_layout.push_back({child, r});
+        }
+        LayoutControls(hwnd);
+        LoadSplash();
+        InvalidateRect(hwnd, nullptr, TRUE);
         return 0;
     }
 
@@ -1129,6 +1319,10 @@ LRESULT CALLBACK WindowProc(
     case WM_COMMAND:
     {
         int id = LOWORD(wParam);
+        if (id == ID_PLAY) {
+            ShowMenu();
+            return 0;
+        }
 
         // Select a game.
         if (id >= ID_GAME_XO && id <= ID_GAME_FOUR_BY_FOUR)
@@ -1490,6 +1684,7 @@ LRESULT CALLBACK WindowProc(
     // ==================== Destroy Window ====================
 
     case WM_DESTROY:
+        if (g_splashBitmap) { DeleteObject(g_splashBitmap); g_splashBitmap = nullptr; }
     {
         g_charGame.reset();
         g_numGame.reset();
@@ -1535,14 +1730,13 @@ int WINAPI WinMain(
     if (!RegisterClassA(&wc))
         return 0;
 
+    // Standard resizable window with title bar and minimize/maximize/close.
     HWND hwnd = CreateWindowA(
         "BoardGamesWindow",
         "Board Games - All Games",
-        WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
+        WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        1000, 720,
         nullptr,
         nullptr,
         hInstance,
@@ -1552,7 +1746,7 @@ int WINAPI WinMain(
     if (!hwnd)
         return 0;
 
-    ShowWindow(hwnd, nCmdShow);
+    ShowWindow(hwnd, SW_SHOWMAXIMIZED);
 
     UpdateWindow(hwnd);
 
